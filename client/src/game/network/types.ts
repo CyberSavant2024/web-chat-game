@@ -15,8 +15,11 @@ export interface PlayerJoinEvent {
   x: number
   y: number
   color: number
+  strokeColor: number
+  shape: 'square' | 'circle' | 'triangle'
   username: string
   roomId: string
+  level: number
 }
 
 export interface PlayerLeaveEvent {
@@ -60,15 +63,61 @@ export interface SendChatEvent {
   message: string
 }
 
+/** Authentication types */
+export interface AuthRequest {
+  type: 'login' | 'register' | 'guest'
+  email?: string
+  username?: string
+  password?: string
+  avatarId?: string
+  token?: string
+}
+
+export interface AuthResponse {
+  success: boolean
+  error?: string
+  token?: string
+  user?: {
+    id: string
+    username: string
+    avatarId: string
+    level: number
+  }
+}
+
+export interface AvatarUpdateEvent {
+  avatarId: string
+}
+
+export interface AvatarUpdatedEvent {
+  playerId: string
+  avatarId: string
+  color: number
+  strokeColor: number
+  shape: string
+}
+
+/** Avatar definition */
+export interface Avatar {
+  id: string
+  name: string
+  color: number
+  strokeColor: number
+  shape: 'square' | 'circle' | 'triangle'
+  unlockLevel: number
+}
+
 /** Server -> Client events */
 export interface ServerToClientEvents {
   'player:joined': (data: PlayerJoinEvent) => void
   'player:left': (data: PlayerLeaveEvent) => void
   'player:moved': (data: PlayerState) => void
   'world:state': (data: WorldStateEvent) => void
-  'connect:accepted': (data: { id: string; color: number; username: string; roomId: string }) => void
+  'connect:accepted': (data: { id: string; color: number; strokeColor: number; shape: string; username: string; roomId: string; level: number }) => void
   'chat:message': (data: ChatMessage) => void
   'room:entered': (data: RoomEnteredEvent) => void
+  'auth:response': (data: AuthResponse) => void
+  'avatar:updated': (data: AvatarUpdatedEvent) => void
 }
 
 /** Client -> Server events */
@@ -76,4 +125,6 @@ export interface ClientToServerEvents {
   'player:move': (data: PositionUpdateEvent) => void
   'chat:send': (data: SendChatEvent) => void
   'room:change': (data: RoomChangeEvent) => void
+  'auth:request': (data: AuthRequest) => void
+  'avatar:update': (data: AvatarUpdateEvent) => void
 }

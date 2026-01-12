@@ -3,6 +3,7 @@ import { Game } from '../game/Game'
 
 interface UseGameOptions {
   chatFocused?: boolean
+  enabled?: boolean
 }
 
 /**
@@ -16,7 +17,8 @@ export function useGame(
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container) return
+    // Don't create game until enabled
+    if (!container || options?.enabled === false) return
 
     // Create game instance
     const game = new Game({ parent: container })
@@ -43,7 +45,7 @@ export function useGame(
       game.destroy()
       gameRef.current = null
     }
-  }, [containerRef])
+  }, [containerRef, options?.enabled])
 
   // Update input enabled state when chat focus changes
   useEffect(() => {

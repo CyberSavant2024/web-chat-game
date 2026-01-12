@@ -262,6 +262,23 @@ export function isInZone(zone: Zone, x: number, y: number): boolean {
 }
 
 /**
+ * Get the zone at a specific position (non-portal zones only for chat)
+ */
+export function getZoneAt(roomId: string, x: number, y: number): Zone | null {
+  const room = ROOMS[roomId]
+  if (!room) return null
+
+  for (const zone of room.zones) {
+    // Only consider non-portal zones for chat grouping
+    if (zone.type !== 'portal' && isInZone(zone, x, y)) {
+      return zone
+    }
+  }
+
+  return null
+}
+
+/**
  * Find portal at a position
  */
 export function getPortalAt(roomId: string, x: number, y: number): Zone | null {

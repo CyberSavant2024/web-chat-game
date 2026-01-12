@@ -1,0 +1,64 @@
+{
+  "users": [
+    {
+      "id": "aaeb55aa-14fe-4208-b2c1-716d3c9787d9",
+      "username": "Naitik",
+      "email": "naitik8108@gmail.com",
+      "passwordHash": "$2b$10$YSrWOZpbu.4yBgb4dg30EOpaYcY0XcwNo.1PHyJ36d1y7PErNjYM6",
+      "avatarId": "default",
+      "level": 1,
+      "xp": 0,
+      "createdAt": 1768194680611,
+      "lastLogin": 1768194680611,
+      "settings": {
+        "musicVolume": 0.5,
+        "sfxVolume": 0.7
+      }
+    },
+    {
+      "id": "b53eaf26-e6ec-43da-ade8-3fd25ebcc70e",
+      "username": "nai",
+      "email": "naitik38@gmail.com",
+      "passwordHash": "$2b$10$5rTvAuL.SProP7gtwmzvbOEQBKkSqIsfQmq8FmeSBGDIv0vXda5vy",
+      "avatarId": "default",
+      "level": 1,
+      "xp": 0,
+      "createdAt": 1768194709387,
+      "lastLogin": 1768194709387,
+      "settings": {
+        "musicVolume": 0.5,
+        "sfxVolume": 0.7
+      }
+    },
+    {
+      "id": "971a8a7c-fe1f-4c0f-82dc-30611fce3a38",
+      "username": "nao",
+      "email": "naitik889@gmail.com",
+      "passwordHash": "$2b$10$pqBZEAjLtrUw3dwu2MBrJ.VCVsph4nopr.hPccB3vrbvk/X9XGqka",
+      "avatarId": "default",
+      "level": 1,
+      "xp": 0,
+      "createdAt": 1768194922037,
+      "lastLogin": 1768194922037,
+      "settings": {
+        "musicVolume": 0.5,
+        "sfxVolume": 0.7
+      }
+    },
+    {
+      "id": "40e04aee-e887-4f42-a7c8-f08da964e9fd",
+      "username": "nadsf",
+      "email": "n@gmail.com",
+      "passwordHash": "$2b$10$8fnPqns.aZ1oO87NrQYVjepP9N.XobRUAv4LvzLYApLMqeecQ0q8G",
+      "avatarId": "default",
+      "level": 1,
+      "xp": 0,
+      "createdAt": 1768195046487,
+      "lastLogin": 1768195046487,
+      "settings": {
+        "musicVolume": 0.5,
+        "sfxVolume": 0.7
+      }
+    }
+  ]
+}

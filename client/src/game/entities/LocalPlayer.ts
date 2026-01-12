@@ -3,6 +3,8 @@ import type { PlayerObject } from '../types'
 import { PLAYER } from '../config/constants'
 import { ChatBubble } from './ChatBubble'
 
+type PlayerShape = 'square' | 'circle' | 'triangle'
+
 /**
  * Local player class with chat bubble support
  */
@@ -11,18 +13,28 @@ export class LocalPlayer {
   private scene: Phaser.Scene
   private chatBubbles: ChatBubble[] = []
   private nameLabel: Phaser.GameObjects.Text
+  private currentShape: PlayerShape
+  private playerGraphic: Phaser.GameObjects.Shape
 
-  constructor(scene: Phaser.Scene, x: number, y: number, color: number, username: string) {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    color: number,
+    strokeColor: number,
+    shape: PlayerShape,
+    username: string
+  ) {
     this.scene = scene
+    this.currentShape = shape
 
-    // Create player rectangle
-    const rect = scene.add.rectangle(x, y, PLAYER.SIZE, PLAYER.SIZE, color)
-    rect.setStrokeStyle(PLAYER.STROKE_WIDTH, PLAYER.STROKE_COLOR)
-    rect.setDepth(PLAYER.DEPTH)
+    // Create player shape based on type
+    this.playerGraphic = this.createShape(scene, x, y, color, strokeColor, shape)
+    this.playerGraphic.setDepth(PLAYER.DEPTH)
 
-    scene.physics.add.existing(rect)
+    scene.physics.add.existing(this.playerGraphic)
 
-    this.gameObject = rect as PlayerObject
+    this.gameObject = this.playerGraphic as PlayerObject
     this.gameObject.body.setCollideWorldBounds(true)
     this.gameObject.body.setDrag(PLAYER.DRAG, PLAYER.DRAG)
     this.gameObject.body.useDamping = true
@@ -36,6 +48,40 @@ export class LocalPlayer {
     })
     this.nameLabel.setOrigin(0.5, 1)
     this.nameLabel.setDepth(PLAYER.DEPTH + 1)
+  }
+
+  private createShape(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    color: number,
+    strokeColor: number,
+    shape: PlayerShape
+  ): Phaser.GameObjects.Shape {
+    let shapeObj: Phaser.GameObjects.Shape
+
+    switch (shape) {
+      case 'circle':
+        shapeObj = scene.add.circle(x, y, PLAYER.SIZE / 2, color)
+        break
+      case 'triangle':
+        shapeObj = scene.add.triangle(
+          x,
+          y,
+          PLAYER.SIZE / 2, 0,
+          0, PLAYER.SIZE,
+          PLAYER.SIZE, PLAYER.SIZE,
+          color
+        )
+        break
+      case 'square':
+      default:
+        shapeObj = scene.add.rectangle(x, y, PLAYER.SIZE, PLAYER.SIZE, color)
+        break
+    }
+
+    shapeObj.setStrokeStyle(PLAYER.STROKE_WIDTH, strokeColor)
+    return shapeObj
   }
 
   get x(): number {
@@ -52,6 +98,35 @@ export class LocalPlayer {
 
   setFillStyle(color: number): void {
     this.gameObject.setFillStyle(color)
+  }
+
+  /**
+   * Update player appearance (color, stroke, shape)
+   */
+  updateAppearance(color: number, strokeColor: number, shape: PlayerShape): void {
+    if (shape !== this.currentShape) {
+      // Need to recreate the shape
+      const x = this.gameObject.x
+      const y = this.gameObject.y
+      const velocity = { x: this.body.velocity.x, y: this.body.velocity.y }
+
+      this.playerGraphic.destroy()
+      this.playerGraphic = this.createShape(this.scene, x, y, color, strokeColor, shape)
+      this.playerGraphic.setDepth(PLAYER.DEPTH)
+      this.scene.physics.add.existing(this.playerGraphic)
+
+      // Reassign and restore physics properties
+      ;(this.gameObject as any) = this.playerGraphic as PlayerObject
+      this.gameObject.body.setCollideWorldBounds(true)
+      this.gameObject.body.setDrag(PLAYER.DRAG, PLAYER.DRAG)
+      this.gameObject.body.useDamping = true
+      this.gameObject.body.setVelocity(velocity.x, velocity.y)
+
+      this.currentShape = shape
+    } else {
+      this.gameObject.setFillStyle(color)
+      this.gameObject.setStrokeStyle(PLAYER.STROKE_WIDTH, strokeColor)
+    }
   }
 
   /**

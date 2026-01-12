@@ -5,12 +5,14 @@ import { ChatBubble } from './ChatBubble'
 
 const INTERPOLATION_SPEED = 0.15
 
+type PlayerShape = 'square' | 'circle' | 'triangle'
+
 /**
  * Represents a remote player with client-side interpolation and chat bubbles
  */
 export class RemotePlayer {
   readonly id: string
-  readonly gameObject: Phaser.GameObjects.Rectangle
+  private playerGraphic: Phaser.GameObjects.Shape
   readonly nameLabel: Phaser.GameObjects.Text
 
   private scene: Phaser.Scene
@@ -19,17 +21,27 @@ export class RemotePlayer {
   private velocityX = 0
   private velocityY = 0
   private chatBubbles: ChatBubble[] = []
+  private currentShape: PlayerShape
 
-  constructor(scene: Phaser.Scene, id: string, x: number, y: number, color: number, username?: string) {
+  constructor(
+    scene: Phaser.Scene,
+    id: string,
+    x: number,
+    y: number,
+    color: number,
+    strokeColor: number,
+    shape: PlayerShape,
+    username?: string
+  ) {
     this.scene = scene
     this.id = id
     this.targetX = x
     this.targetY = y
+    this.currentShape = shape
 
-    // Create player rectangle
-    this.gameObject = scene.add.rectangle(x, y, PLAYER.SIZE, PLAYER.SIZE, color)
-    this.gameObject.setStrokeStyle(PLAYER.STROKE_WIDTH, darkenColor(color))
-    this.gameObject.setDepth(PLAYER.DEPTH - 1) // Slightly below local player
+    // Create player shape
+    this.playerGraphic = this.createShape(scene, x, y, color, strokeColor, shape)
+    this.playerGraphic.setDepth(PLAYER.DEPTH - 1) // Slightly below local player
 
     // Create name label
     this.nameLabel = scene.add.text(x, y - 24, username || id.slice(0, 6), {
@@ -40,6 +52,44 @@ export class RemotePlayer {
     })
     this.nameLabel.setOrigin(0.5, 1)
     this.nameLabel.setDepth(PLAYER.DEPTH)
+  }
+
+  private createShape(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    color: number,
+    strokeColor: number,
+    shape: PlayerShape
+  ): Phaser.GameObjects.Shape {
+    let shapeObj: Phaser.GameObjects.Shape
+
+    switch (shape) {
+      case 'circle':
+        shapeObj = scene.add.circle(x, y, PLAYER.SIZE / 2, color)
+        break
+      case 'triangle':
+        shapeObj = scene.add.triangle(
+          x,
+          y,
+          PLAYER.SIZE / 2, 0,
+          0, PLAYER.SIZE,
+          PLAYER.SIZE, PLAYER.SIZE,
+          color
+        )
+        break
+      case 'square':
+      default:
+        shapeObj = scene.add.rectangle(x, y, PLAYER.SIZE, PLAYER.SIZE, color)
+        break
+    }
+
+    shapeObj.setStrokeStyle(PLAYER.STROKE_WIDTH, strokeColor)
+    return shapeObj
+  }
+
+  get gameObject(): Phaser.GameObjects.Shape {
+    return this.playerGraphic
   }
 
   /**
@@ -53,6 +103,26 @@ export class RemotePlayer {
   }
 
   /**
+   * Update player appearance (color, stroke, shape)
+   */
+  updateAppearance(color: number, strokeColor: number, shape: PlayerShape): void {
+    if (shape !== this.currentShape) {
+      // Need to recreate the shape
+      const x = this.playerGraphic.x
+      const y = this.playerGraphic.y
+
+      this.playerGraphic.destroy()
+      this.playerGraphic = this.createShape(this.scene, x, y, color, strokeColor, shape)
+      this.playerGraphic.setDepth(PLAYER.DEPTH - 1)
+
+      this.currentShape = shape
+    } else {
+      this.playerGraphic.setFillStyle(color)
+      this.playerGraphic.setStrokeStyle(PLAYER.STROKE_WIDTH, strokeColor)
+    }
+  }
+
+  /**
    * Interpolate position each frame
    */
   update(delta: number): void {
@@ -61,13 +131,13 @@ export class RemotePlayer {
     const predictedY = this.targetY + this.velocityY * (delta / 1000)
 
     // Interpolate towards predicted position
-    const currentX = this.gameObject.x
-    const currentY = this.gameObject.y
+    const currentX = this.playerGraphic.x
+    const currentY = this.playerGraphic.y
 
     const newX = Phaser.Math.Linear(currentX, predictedX, INTERPOLATION_SPEED)
     const newY = Phaser.Math.Linear(currentY, predictedY, INTERPOLATION_SPEED)
 
-    this.gameObject.setPosition(newX, newY)
+    this.playerGraphic.setPosition(newX, newY)
     this.nameLabel.setPosition(newX, newY - 24)
 
     // Clean up destroyed bubbles and update positions
@@ -95,7 +165,7 @@ export class RemotePlayer {
     // Stack bubbles from bottom to top (newest at bottom)
     for (let i = this.chatBubbles.length - 1; i >= 0; i--) {
       const bubble = this.chatBubbles[i]
-      bubble.setPosition(this.gameObject.x, this.gameObject.y - 24 - offsetY, 32)
+      bubble.setPosition(this.playerGraphic.x, this.playerGraphic.y - 24 - offsetY, 32)
       offsetY += bubble.getHeight() + 4
     }
   }
@@ -104,19 +174,9 @@ export class RemotePlayer {
    * Clean up game objects
    */
   destroy(): void {
-    this.gameObject.destroy()
+    this.playerGraphic.destroy()
     this.nameLabel.destroy()
     this.chatBubbles.forEach((b) => b.destroy())
     this.chatBubbles = []
   }
-}
-
-/**
- * Darken a color for the stroke
- */
-function darkenColor(color: number): number {
-  const r = Math.max(0, ((color >> 16) & 0xff) - 40)
-  const g = Math.max(0, ((color >> 8) & 0xff) - 40)
-  const b = Math.max(0, (color & 0xff) - 40)
-  return (r << 16) | (g << 8) | b
 }

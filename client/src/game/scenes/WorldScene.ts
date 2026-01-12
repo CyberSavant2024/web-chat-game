@@ -3,7 +3,7 @@ import { CAMERA } from '../config/constants'
 import { ROOMS, getPortalAt, type Room, type Zone } from '../config/rooms'
 import { LocalPlayer, RemotePlayer } from '../entities'
 import { InputManager, MovementSystem } from '../systems'
-import { networkManager, type PlayerState, type PlayerJoinEvent, type WorldStateEvent, type ChatMessage, type RoomEnteredEvent } from '../network'
+import { networkManager, type PlayerState, type PlayerJoinEvent, type WorldStateEvent, type ChatMessage, type RoomEnteredEvent, type AvatarUpdatedEvent } from '../network'
 
 const SERVER_URL = 'http://localhost:3001'
 const PORTAL_COOLDOWN = 1000 // ms between portal uses
@@ -21,6 +21,7 @@ export class WorldScene extends Phaser.Scene {
   private inputEnabled: boolean = true
   private chatUnsubscribe?: () => void
   private roomUnsubscribe?: () => void
+  private avatarUnsubscribe?: () => void
   private currentRoomId: string = 'lobby'
   private currentRoom: Room | null = null
   private zoneGraphics: Phaser.GameObjects.Graphics | null = null
@@ -38,6 +39,7 @@ export class WorldScene extends Phaser.Scene {
     this.connectToServer()
     this.setupChatListener()
     this.setupRoomListener()
+    this.setupAvatarListener()
   }
 
   update(_time: number, delta: number): void {
@@ -82,6 +84,7 @@ export class WorldScene extends Phaser.Scene {
   shutdown(): void {
     this.chatUnsubscribe?.()
     this.roomUnsubscribe?.()
+    this.avatarUnsubscribe?.()
     networkManager.disconnect()
     this.player?.destroy()
     this.remotePlayers.forEach((p) => p.destroy())
@@ -215,6 +218,23 @@ export class WorldScene extends Phaser.Scene {
     })
   }
 
+  private setupAvatarListener(): void {
+    this.avatarUnsubscribe = networkManager.onAvatarUpdate((data: AvatarUpdatedEvent) => {
+      this.handleAvatarUpdated(data)
+    })
+  }
+
+  private handleAvatarUpdated(data: AvatarUpdatedEvent): void {
+    if (data.playerId === networkManager.id) {
+      // Update local player's appearance
+      this.player?.updateAppearance(data.color, data.strokeColor, data.shape as 'square' | 'circle' | 'triangle')
+    } else {
+      // Update remote player's appearance
+      const remote = this.remotePlayers.get(data.playerId)
+      remote?.updateAppearance(data.color, data.strokeColor, data.shape as 'square' | 'circle' | 'triangle')
+    }
+  }
+
   private handleChatMessage(message: ChatMessage): void {
     const { userId, message: text } = message
 
@@ -264,10 +284,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private connectToServer(): void {
+    // Set up event callbacks - NetworkManager will trigger onConnected if already authenticated
     networkManager.connect(SERVER_URL, {
-      onConnected: (_id, color, username, roomId) => {
+      onConnected: (_id, color, strokeColor, shape, username, roomId, _level) => {
+        console.log('[Scene] onConnected callback - setting up room and player')
         this.setupRoom(roomId)
-        this.spawnLocalPlayer(color, username)
+        this.spawnLocalPlayer(color, strokeColor, shape as 'square' | 'circle' | 'triangle', username)
       },
       onWorldState: (data) => {
         this.handleWorldState(data)
@@ -290,12 +312,12 @@ export class WorldScene extends Phaser.Scene {
     })
   }
 
-  private spawnLocalPlayer(color: number, username: string): void {
+  private spawnLocalPlayer(color: number, strokeColor: number, shape: 'square' | 'circle' | 'triangle', username: string): void {
     const room = this.currentRoom
     const spawnX = room ? room.spawnX + Math.random() * 100 - 50 : 400
     const spawnY = room ? room.spawnY + Math.random() * 100 - 50 : 300
     
-    this.player = new LocalPlayer(this, spawnX, spawnY, color, username)
+    this.player = new LocalPlayer(this, spawnX, spawnY, color, strokeColor, shape, username)
     this.setupCamera()
   }
 
@@ -338,7 +360,16 @@ export class WorldScene extends Phaser.Scene {
   private addRemotePlayer(data: PlayerJoinEvent): void {
     if (this.remotePlayers.has(data.id)) return
 
-    const remote = new RemotePlayer(this, data.id, data.x, data.y, data.color, data.username)
+    const remote = new RemotePlayer(
+      this,
+      data.id,
+      data.x,
+      data.y,
+      data.color,
+      data.strokeColor,
+      data.shape,
+      data.username
+    )
     this.remotePlayers.set(data.id, remote)
   }
 }
